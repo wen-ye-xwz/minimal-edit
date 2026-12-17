@@ -361,10 +361,13 @@ details[open] summary::before{transform:rotate(90deg)}
 @media (max-width:600px){ .exm{grid-template-columns:1fr} .exm .plate{max-width:260px} }
 
 /* ── token viewer ────────────────────────────────────────── */
-.tk-head{display:grid; grid-template-columns:120px 1fr; gap:16px; align-items:center; margin:2px 0 14px}
-.tk-head .plate{padding:4px}
+.tk-head{display:grid; grid-template-columns:180px 1fr; gap:20px; align-items:center; margin:2px 0 16px}
+.tk-head .plate{padding:5px}
+.tk-head .plate img{max-height:170px; object-fit:contain}
 .tk-head .q{font:500 14px/1.5 var(--font-sans); color:var(--ink); margin:0 0 6px}
-@media (max-width:560px){ .tk-head{grid-template-columns:84px 1fr; gap:12px} .tk-head .q{font-size:13px} }
+/* phones: the diagram sits above the question instead of shrinking beside it */
+@media (max-width:560px){ .tk-head{grid-template-columns:1fr; gap:10px} .tk-head .plate{max-width:210px}
+  .tk-head .q{font-size:13px} }
 .strip-wrap{margin:0 0 10px}
 .strip-lab{display:flex; justify-content:space-between; font:500 11.5px/1 var(--font-sans);
   color:var(--ink3); margin-bottom:5px}
