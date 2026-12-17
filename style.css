@@ -100,11 +100,18 @@ h1 .h1-sub{display:block; text-wrap:balance}
   background:#fff; border:1px solid var(--rule); border-radius:10px;
   padding:12px 20px; margin:0 0 22px; box-shadow:var(--shadow)}
 .orgs svg.lg-meta{height:30px; width:auto; display:block}
-@media (prefers-color-scheme:dark){
-  .orgs{background:none; border-color:transparent; box-shadow:none; padding:4px 0}
-  .orgs svg.lg-meta #Text{fill:#fff}
+.orgs img.lg-usc{height:46px; width:auto; display:block}
+.orgs-sep{width:1px; height:40px; background:var(--rule)}
+/* both marks keep their full-colour artwork, so the white plate stays in dark mode too */
+@media (prefers-color-scheme:dark){ .orgs{border-color:transparent} .orgs-sep{background:#dfe5ea} }
+@media (max-width:680px){
+  .orgs{gap:15px; padding:11px 16px}
+  .orgs svg.lg-meta{height:22px} .orgs img.lg-usc{height:34px} .orgs-sep{height:30px}
 }
-@media (max-width:680px){ .orgs svg.lg-meta{height:22px} .orgs{padding:11px 16px} }
+@media (max-width:400px){
+  .orgs{gap:11px; padding:9px 12px}
+  .orgs svg.lg-meta{height:18px} .orgs img.lg-usc{height:28px} .orgs-sep{height:24px}
+}
 
 .links{display:flex; gap:10px; flex-wrap:wrap}
 .links a{font:500 14px/1 var(--font-sans); color:var(--ink); background:var(--surface);
@@ -403,3 +410,42 @@ details[open] summary::before{transform:rotate(90deg)}
 @media print{ #prog,.tip{display:none} .rv{opacity:1; transform:none} }
 button.ghost[aria-pressed="true"]{color:#fff}
 @media (max-width:560px){ .ctl .sep{display:none} }
+
+/* ── animated overview ───────────────────────────────────── */
+.ov text{font-weight:600}
+.ov .box{stroke-width:1.6}
+.ov .b-q{fill:var(--surface); stroke:var(--s3)}
+.ov .b-stu{fill:var(--s3-wash); stroke:var(--s3)}
+.ov .b-tea{fill:var(--s2-wash); stroke:color-mix(in srgb,var(--s2) 60%,transparent)}
+.ov .b-ver{fill:var(--sunk); stroke:var(--mute)}
+.ov .b-grpo{fill:var(--ins-wash); stroke:var(--ins)}
+.ov .b-fill{fill:var(--surface)}
+.ov .dash{stroke-dasharray:5 4}
+.ov .t-ink{fill:var(--ink)} .ov .t-stu{fill:var(--s3)} .ov .t-tea{fill:var(--s2)}
+.ov .t-ver{fill:var(--ink2)} .ov .t-grpo{fill:var(--ins)}
+.ov path.a{fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round}
+.ov .ln-gry{stroke:var(--ink3)} .ov .ln-red{stroke:var(--s2)} .ov .ln-grn{stroke:var(--ins)} .ov .ln-blu{stroke:var(--s3)}
+.ov .hd-gry{fill:var(--ink3)} .ov .hd-red{fill:var(--s2)} .ov .hd-grn{fill:var(--ins)} .ov .hd-blu{fill:var(--s3)}
+.ov .lg-g{fill:color-mix(in srgb,var(--mute) 35%,transparent)} .ov .lg-r{fill:var(--s2)}
+.ov .mc{fill:var(--grid); transition:fill .25s ease}
+.ov .mc.g{fill:color-mix(in srgb,var(--mute) 35%,transparent)} .ov .mc.r{fill:var(--s2)}
+.ov .fo{font:500 12px/1.5 var(--font-sans); color:var(--ink); text-align:center}
+.ov .fo .err{color:var(--s2)}
+.ov .fo-eq{text-align:left; font-size:13px; white-space:nowrap}
+.ov .tok{border-radius:2px; transition:background-color .3s ease, color .3s ease}
+.ov .tok.g{background:color-mix(in srgb,var(--mute) 26%,transparent)}
+.ov .tok.r{background:var(--s2); color:#fff}
+/* the step engine (app.js) adds .anim; without it the whole diagram shows */
+#fig-overview.anim .st{opacity:.12; transition:opacity .55s ease}
+#fig-overview.anim .st.on{opacity:1}
+#fig-overview.anim .st .draw{stroke-dasharray:1; stroke-dashoffset:1;
+  transition:stroke-dashoffset .9s cubic-bezier(.33,1,.68,1)}
+#fig-overview.anim .st.on .draw{stroke-dashoffset:0}
+#fig-overview.anim .st .head{opacity:0; transition:opacity .25s ease}
+#fig-overview.anim .st.on .head{opacity:1; transition-delay:.7s}
+#fig-overview.anim .st.cur .box{stroke-width:2.6}
+.ov-wrap{max-height:none}
+@media (max-width:600px){ svg.ov{min-width:620px} }
+@media (prefers-reduced-motion:reduce){
+  #fig-overview.anim .st, #fig-overview.anim .st .draw, #fig-overview.anim .st .head{transition:none}
+}

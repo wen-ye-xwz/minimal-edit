@@ -408,6 +408,113 @@ var isPts = function(m){ return m===2; };       /* MathVerse is reported in poin
   });
 })();
 
+/* ════════════ overview: the training loop, step by step ════════════ */
+(function(){
+  var fig = $("fig-overview"), svg = $("ov-svg");
+  if (!fig || !svg) return;
+  var cap = $("ov-cap"), pill = $("ov-n"), playB = $("ov-play"), roll = $("ov-roll"),
+      tokBox = $("ov-tok"), maskG = $("ov-mask"), N = 9, cur = 0, timer = null, fx = null,
+      playing = false, userPaused = false;
+  /* the leg vs hypotenuse example: tokens from "I see ..." through the misread x */
+  var e = D.examples[0], ix = e.ke.indexOf(Math.max.apply(null, e.ke)), a = e.tokens.indexOf("I");
+  var toks = e.tokens.slice(a, ix+2), ks = e.ke.slice(a, ix+2), errAt = 0;
+  for (var q = ix-a; q >= 0; q--) if (/^\s*The$/.test(toks[q])){ errAt = q; break; }
+  var plain = toks.slice(0, errAt).join(""), err = toks.slice(errAt).join("") + " ...";
+  var CAP = [
+    "The training loop, step by step, on the example above. <b>The teacher only scores; it never generates.</b>",
+    "The student samples a rollout from the image and the question alone. This one misreads the hypotenuse as x.",
+    "A rule-based verifier checks the final answer: \\(32\\sqrt{3}\\), where the reference answer is 16.",
+    "The rollout is incorrect, so it goes to the minimal-edit teacher.",
+    "The teacher also reads a verified reference solution and the figure description, which the student never sees.",
+    "The teacher writes nothing. It scores the student's own tokens: those a minimal edit would keep get "
+      + "\\(k_t \\le 0\\), the misread x gets \\(k_t > 0\\).",
+    "Only tokens with \\(k_t > 0\\) enter the corrective mask, about 2% of the tokens in incorrect rollouts.",
+    "The corrective loss on the selected tokens updates the student policy. Dashed arrows mark loss computation.",
+    "Correct rollouts take the other branch and are reinforced with the GRPO task reward.",
+    "The updated policy samples the next rollouts, closing the on-policy loop. At test time the student sees "
+      + "only the image and the question."];
+  var HOLD = [0, 4200, 2700, 2500, 3100, 3600, 3000, 2800, 3100, 3800];
+
+  function renderRoll(n){
+    var full = plain.length + err.length; n = Math.min(n, full);
+    clear(roll);
+    roll.appendChild(document.createTextNode(plain.slice(0, n)));
+    if (n > plain.length) roll.appendChild(tag("span", "err", err.slice(0, n - plain.length)));
+  }
+  clear(tokBox);
+  var spans = toks.map(function(t){ var sp = tag("span", "tok", t); tokBox.appendChild(sp); return sp; });
+  tokBox.appendChild(document.createTextNode(" ..."));
+  function renderTok(n){
+    spans.forEach(function(sp,i){ sp.className = "tok" + (i < n ? (ks[i] > 0 ? " r" : " g") : ""); });
+  }
+  var cells = [], x0 = 731, cw = 172/toks.length;
+  toks.forEach(function(_,i){
+    var r = el("rect",{x:(x0+i*cw+0.4).toFixed(2), y:123, width:Math.max(1.5, cw-1.3).toFixed(2), height:15,
+      rx:1.5, class:"mc"});
+    maskG.appendChild(r); cells.push(r);
+  });
+  function renderMask(n){
+    cells.forEach(function(c,i){ c.setAttribute("class", "mc" + (i < n ? (ks[i] > 0 ? " r" : " g") : "")); });
+  }
+  function stopFx(){ if (fx){ clearInterval(fx); fx = null; } }
+  /* everything before step n in its finished state; step n itself animated */
+  function effects(n, anim){
+    stopFx();
+    var BIG = 1e9;
+    renderRoll(n >= 1 ? ((n===1 && anim) ? 0 : BIG) : BIG);
+    renderTok(n >= 5 ? ((n===5 && anim) ? 0 : BIG) : 0);
+    renderMask(n >= 6 ? ((n===6 && anim) ? 0 : BIG) : 0);
+    if (!anim) return;
+    var c = 0;
+    if (n === 1) fx = setInterval(function(){ c += 2; renderRoll(c); if (c >= plain.length+err.length) stopFx(); }, 24);
+    if (n === 5) fx = setInterval(function(){ c++; renderTok(c); if (c >= spans.length) stopFx(); }, 75);
+    if (n === 6) fx = setInterval(function(){ c++; renderMask(c); if (c >= cells.length) stopFx(); }, 50);
+  }
+  var groups = [].slice.call(svg.querySelectorAll(".st"));
+  function show(n, anim){
+    cur = n;
+    groups.forEach(function(g){
+      var st = +g.getAttribute("data-step");
+      g.classList.toggle("on", st <= n); g.classList.toggle("cur", st === n);
+    });
+    effects(n, anim && !RM);
+    pill.textContent = n ? "step " + n + " of " + N : N + " steps";
+    /* on a phone the diagram is wider than the screen: pan to the step being shown */
+    var wrap = svg.parentNode;
+    if (n && wrap.scrollWidth > wrap.clientWidth + 2){
+      try {
+        var bb = groups[n-1].getBBox(), sc = svg.getBoundingClientRect().width / 920;
+        wrap.scrollTo({left: Math.max(0, (bb.x + bb.width/2)*sc - wrap.clientWidth/2), behavior: RM ? "auto" : "smooth"});
+      } catch(err){}
+    }
+    cap.innerHTML = CAP[n];
+    typeset(cap);
+  }
+  function tick(){
+    var nx = cur >= N ? 1 : cur + 1;
+    show(nx, true);
+    timer = setTimeout(tick, HOLD[nx]);
+  }
+  function play(){
+    if (playing) return;
+    playing = true; playB.innerHTML = "&#10074;&#10074; Pause";
+    clearTimeout(timer); timer = setTimeout(tick, cur ? HOLD[cur] : 400);
+  }
+  function pause(){ playing = false; clearTimeout(timer); timer = null; playB.innerHTML = "&#9654; Play"; }
+  playB.onclick = function(){ if (playing){ userPaused = true; pause(); } else { userPaused = false; play(); } };
+  $("ov-step").onclick = function(){ userPaused = true; pause(); show(cur >= N ? 1 : cur + 1, true); };
+  $("ov-reset").onclick = function(){ userPaused = true; pause(); show(1, true); };
+  fig.classList.add("anim");
+  if (RM || !("IntersectionObserver" in window)){ show(N, false); return; }
+  show(0, false);
+  new IntersectionObserver(function(es){
+    es.forEach(function(en){
+      if (en.isIntersecting){ if (!userPaused) play(); }
+      else pause();
+    });
+  }, {threshold:0.35}).observe(fig);
+})();
+
 /* ── generic small line chart with a crosshair ─────────── */
 function miniLine(svg, cfg){
   clear(svg);
@@ -1154,7 +1261,9 @@ function miniLine(svg, cfg){
   var els = [].slice.call(document.querySelectorAll(".scroll"));
   els.forEach(function(n){
     var s = document.createElement("div");
-    s.className = "scrollnote"; s.textContent = "scroll sideways for the rest of the columns";
+    s.className = "scrollnote";
+    s.textContent = n.classList.contains("ov-wrap") ? "scroll sideways to see the whole diagram"
+                                                    : "scroll sideways for the rest of the columns";
     n.parentNode.insertBefore(s, n.nextSibling);
     n.addEventListener("scroll", function(){ sync(n); }, {passive:true});
   });

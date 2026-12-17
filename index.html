@@ -53,6 +53,8 @@
         m188.35,23.34c-5.68-14.34-18.35-24.9-36.97-24.9-24.2,0-39.69,17.17-39.69,45.14 0,27.27 14.26,45.27 38.53,45.27 19.08,0 32.7-11.1 38.13-24.91z
         m28.28,87.95h-27.76v-18.94c-7.76,11.15-21.88,22.18-44.75,22.18-36.78,0-61.36-30.79-61.36-70.95 0-40.54 25.17-70.83 62.92-70.83 18.66,0 33.3,7.46 43.19,20.63v-17.38h27.76z"/>
       </svg>
+      <span class="orgs-sep" aria-hidden="true"></span>
+      <img class="lg-usc" src="media/usc-logotype.png" width="1200" height="257" alt="University of Southern California">
     </div>
     <p class="authors">
       <b>Wen Ye</b><sup>1,2</sup>, <b>Ailin Deng</b><sup>1</sup>, <b>Zirui Wang</b><sup>1,3</sup>,
@@ -227,9 +229,91 @@ word “radius” where the figure labels a diameter.</p>
 <h2 class="rv">Correct rollouts get reward, incorrect ones get edits</h2>
 
 <figure id="fig-overview" class="rv">
-  <div class="plate"><img src="media/overview.png" width="1834" height="804" loading="lazy"
-    alt="Training loop: the student's rollout goes to a rule-based verifier. Correct rollouts go to the GRPO task reward; wrong ones go to the teacher minimal edit, which also receives the reference solution and the figure description, and produces a corrective-token mask from the token-level score k. Both losses update the student policy, closing the on-policy loop."></div>
-  <figcaption>The training loop. A rule-based verifier routes each rollout: correct ones go to the
+  <div class="ctl">
+    <button id="ov-play" type="button">&#9654; Play</button>
+    <button id="ov-step" type="button">Next step</button>
+    <button id="ov-reset" type="button">Reset</button>
+    <span class="pill" id="ov-n">9 steps</span>
+  </div>
+  <div class="scroll ov-wrap">
+  <svg class="chart ov" id="ov-svg" viewBox="0 0 920 410" role="img"
+    aria-label="Training loop: the student's rollout goes to a rule-based verifier. Correct rollouts go to the GRPO task reward. Incorrect ones go to the minimal-edit teacher, which also reads the reference solution and the figure description and scores the student's tokens; tokens with positive k form the corrective mask. Both losses update the student policy, which samples the next rollouts.">
+    <g class="st" data-step="1">
+      <rect class="box b-q" x="3" y="16" width="136" height="38" rx="6"/>
+      <text class="t-ink" x="71" y="40" text-anchor="middle" font-size="13.5">Question: Find y</text>
+      <rect x="149" y="1" width="172" height="112" rx="6" fill="#fff"/>
+      <image href="media/ex602.png" x="153" y="4" width="164" height="105" preserveAspectRatio="xMidYMid meet"/>
+      <path class="a ln-gry draw" pathLength="1" d="M120 60 V152"/>
+      <path class="head hd-gry" d="M114.5 151 L120 159 L125.5 151 Z"/>
+      <rect class="box b-stu" x="35" y="162" width="170" height="49" rx="6"/>
+      <text class="t-stu" x="120" y="191" text-anchor="middle" font-size="14">Student rollout</text>
+      <rect class="box b-stu dash b-fill" x="34" y="224" width="170" height="130" rx="8"/>
+      <foreignObject x="39" y="229" width="160" height="121"><div xmlns="http://www.w3.org/1999/xhtml" class="fo" id="ov-roll">I see a right triangle here, with a 90-degree angle indicated by the pink square. <span class="err">The hypotenuse is labeled as 'x', ...</span></div></foreignObject>
+    </g>
+    <g class="st" data-step="2">
+      <path class="a ln-gry draw" pathLength="1" d="M210 232 H249"/>
+      <path class="head hd-gry" d="M248 226.5 L256 232 L248 237.5 Z"/>
+      <rect class="box b-ver" x="258" y="206" width="142" height="52" rx="6"/>
+      <text class="t-ver" x="329" y="228" text-anchor="middle" font-size="13.5">Rule-based</text>
+      <text class="t-ver" x="329" y="246" text-anchor="middle" font-size="13.5">verifier</text>
+    </g>
+    <g class="st" data-step="3">
+      <path class="a ln-red draw" pathLength="1" d="M400 232 H440 V122 H458"/>
+      <path class="head hd-red" d="M457 116.5 L465 122 L457 127.5 Z"/>
+      <text class="t-tea" x="370" y="157" text-anchor="middle" font-size="13.5">wrong &#10007;</text>
+      <rect class="box b-tea" x="467" y="93" width="184" height="58" rx="6"/>
+      <text class="t-tea" x="559" y="127" text-anchor="middle" font-size="14">Teacher minimal edit</text>
+    </g>
+    <g class="st" data-step="4">
+      <rect class="box b-tea" x="376" y="9" width="141" height="21" rx="3"/>
+      <text class="t-tea" x="446.5" y="24" text-anchor="middle" font-size="12">Reference solution</text>
+      <rect class="box b-tea" x="376" y="49" width="141" height="21" rx="3"/>
+      <text class="t-tea" x="446.5" y="64" text-anchor="middle" font-size="12">Figure description</text>
+      <path class="a ln-gry draw" pathLength="1" d="M517 19.5 H541 V84"/>
+      <path class="a ln-gry draw" pathLength="1" d="M517 59.5 H541"/>
+      <path class="head hd-gry" d="M535.5 83 L541 91 L546.5 83 Z"/>
+      <text class="t-ink" x="556" y="13" font-size="12.5">Token-level score</text>
+      <foreignObject x="552" y="17" width="366" height="36"><div xmlns="http://www.w3.org/1999/xhtml" class="fo fo-eq">\(k_t = \log \pi_\theta(y_t \mid y_{&lt;t}, x) - \log \pi_T(y_t \mid y_{&lt;t}, x_{\mathrm{edit}})\)</div></foreignObject>
+    </g>
+    <g class="st" data-step="5">
+      <rect class="box b-tea dash b-fill" x="594" y="168" width="168" height="128" rx="8"/>
+      <foreignObject x="598" y="173" width="160" height="119"><div xmlns="http://www.w3.org/1999/xhtml" class="fo" id="ov-tok">I see a right triangle here, with a 90-degree angle indicated by the pink square. The hypotenuse is labeled as 'x', ...</div></foreignObject>
+      <rect class="lg-g" x="722" y="61" width="11" height="13" rx="3"/>
+      <text class="t-ink" x="739" y="72" font-size="12.5"><tspan font-style="italic">k</tspan><tspan font-size="9" dy="3">t</tspan><tspan dy="-3"> &#8804; 0</tspan></text>
+      <rect class="lg-r" x="842" y="61" width="11" height="13" rx="3"/>
+      <text class="t-ink" x="859" y="72" font-size="12.5"><tspan font-style="italic">k</tspan><tspan font-size="9" dy="3">t</tspan><tspan dy="-3"> &gt; 0</tspan></text>
+    </g>
+    <g class="st" data-step="6">
+      <path class="a ln-gry draw" pathLength="1" d="M659 122 H706"/>
+      <path class="head hd-gry" d="M705 116.5 L713 122 L705 127.5 Z"/>
+      <rect class="box b-tea" x="721" y="93" width="192" height="58" rx="6"/>
+      <text class="t-tea" x="817" y="114" text-anchor="middle" font-size="13">Corrective-token mask</text>
+      <g id="ov-mask"></g>
+    </g>
+    <g class="st" data-step="7">
+      <path class="a ln-blu dash" d="M817 160 V298"/>
+      <path class="hd-blu" d="M811.5 298 L817 306 L822.5 298 Z"/>
+      <rect class="box b-stu" x="741" y="312" width="171" height="60" rx="6"/>
+      <text class="t-stu" x="826.5" y="347" text-anchor="middle" font-size="14">Student policy</text>
+    </g>
+    <g class="st" data-step="8">
+      <path class="a ln-grn draw" pathLength="1" d="M440 236 V342 H460"/>
+      <path class="head hd-grn" d="M459 336.5 L467 342 L459 347.5 Z"/>
+      <text class="t-grpo" x="374" y="331" text-anchor="middle" font-size="13.5">correct &#10003;</text>
+      <rect class="box b-grpo" x="469" y="312" width="184" height="60" rx="6"/>
+      <text class="t-grpo" x="561" y="347" text-anchor="middle" font-size="14">GRPO task reward</text>
+      <path class="a ln-blu dash" d="M659 342 H730"/>
+      <path class="hd-blu" d="M729 336.5 L737 342 L729 347.5 Z"/>
+    </g>
+    <g class="st" data-step="9">
+      <path class="a ln-blu draw" pathLength="1" d="M826 372 V400 H102 V365"/>
+      <path class="head hd-blu" d="M96.5 366 L102 358 L107.5 366 Z"/>
+      <text class="t-stu" x="300" y="393" text-anchor="middle" font-size="13">On-policy loop</text>
+    </g>
+  </svg>
+  </div>
+  <noscript><div class="plate"><img src="media/overview.png" width="1834" height="804" alt="Training loop of minimal-edit corrective on-policy distillation."></div></noscript>
+  <figcaption id="ov-cap">The training loop. A rule-based verifier routes each rollout: correct ones go to the
   GRPO task reward, incorrect ones are scored by the minimal-edit teacher, and only tokens with
   \(k_t &gt; 0\) update the student. Dashed arrows mark loss computation. <b>The teacher only scores;
   it never generates.</b></figcaption>
