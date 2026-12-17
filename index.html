@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Edit, Don't Imitate: Minimal-Edit On-Policy Distillation for Multimodal Reasoning</title>
+<meta name="description" content="A teacher that knows what the diagram shows marks only the tokens it would edit in a student's wrong answer. Training on those few tokens teaches small vision-language models to read diagrams, with no description needed at test time.">
+<link rel="canonical" href="https://wen-ye-xwz.github.io/minimal-edit/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Edit, Don't Imitate: Minimal-Edit On-Policy Distillation for Multimodal Reasoning">
+<meta property="og:description" content="A teacher that knows what the diagram shows marks only the tokens it would edit in a student's wrong answer. Training on those few tokens teaches small vision-language models to read diagrams.">
+<meta property="og:url" content="https://wen-ye-xwz.github.io/minimal-edit/">
+<meta property="og:image" content="https://wen-ye-xwz.github.io/minimal-edit/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The same incorrect student response scored by two teachers: a privileged teacher flags 43.5% of its tokens, a minimal-edit teacher flags 0.6%, centred on the misread hypotenuse.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231677f1'/%3E%3Cpath d='M7 23 L16 8 L25 23 Z' fill='none' stroke='white' stroke-width='2.6' stroke-linejoin='round'/%3E%3Crect x='14' y='17' width='6' height='3.2' rx='1' fill='%23ff8a80'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="prog"></div>
+<div class="tip" id="tip"></div>
+
+<div class="doc">
+
+<header class="hero" id="top">
+  <div class="hero-in">
+    <p class="eyebrow">Multimodal reasoning</p>
+    <h1>Edit, Don't Imitate:<span class="h1-sub">Minimal-Edit <span class="nw">On-Policy</span> Distillation for Multimodal Reasoning</span></h1>
+    <div class="orgs">
+      <svg class="lg-meta" viewBox="0 0 948 191" role="img" aria-label="Meta">
+        <defs>
+        <linearGradient id="fx-Grad_Logo1" x1="61" y1="117" x2="259" y2="127" gradientUnits="userSpaceOnUse">
+        <stop style="stop-color:#0064e1" offset="0"/>
+        <stop style="stop-color:#0064e1" offset="0.4"/>
+        <stop style="stop-color:#0073ee" offset="0.83"/>
+        <stop style="stop-color:#0082fb" offset="1"/>
+        </linearGradient>
+        <linearGradient id="fx-Grad_Logo2" x1="45" y1="139" x2="45" y2="66" gradientUnits="userSpaceOnUse">
+        <stop style="stop-color:#0082fb" offset="0"/>
+        <stop style="stop-color:#0064e0" offset="1"/>
+        </linearGradient>
+        </defs>
+        <path id="Logo0" style="fill:#0081fb" d="m31.06,125.96c0,10.98 2.41,19.41 5.56,24.51 4.13,6.68 10.29,9.51 16.57,9.51 8.1,0 15.51-2.01 29.79-21.76 11.44-15.83 24.92-38.05 33.99-51.98l15.36-23.6c10.67-16.39 23.02-34.61 37.18-46.96 11.56-10.08 24.03-15.68 36.58-15.68 21.07,0 41.14,12.21 56.5,35.11 16.81,25.08 24.97,56.67 24.97,89.27 0,19.38-3.82,33.62-10.32,44.87-6.28,10.88-18.52,21.75-39.11,21.75l0-31.02c17.63,0 22.03-16.2 22.03-34.74 0-26.42-6.16-55.74-19.73-76.69-9.63-14.86-22.11-23.94-35.84-23.94-14.85,0-26.8,11.2-40.23,31.17-7.14,10.61-14.47,23.54-22.7,38.13l-9.06,16.05c-18.2,32.27-22.81,39.62-31.91,51.75-15.95,21.24-29.57,29.29-47.5,29.29-21.27,0-34.72-9.21-43.05-23.09-6.8-11.31-10.14-26.15-10.14-43.06z"/>
+        <path id="Logo1" style="fill:url(#fx-Grad_Logo1)" d="m24.49,37.3c14.24-21.95 34.79-37.3 58.36-37.3 13.65,0 27.22,4.04 41.39,15.61 15.5,12.65 32.02,33.48 52.63,67.81l7.39,12.32c17.84,29.72 27.99,45.01 33.93,52.22 7.64,9.26 12.99,12.02 19.94,12.02 17.63,0 22.03-16.2 22.03-34.74l27.4-.86c0,19.38-3.82,33.62-10.32,44.87-6.28,10.88-18.52,21.75-39.11,21.75-12.8,0-24.14-2.78-36.68-14.61-9.64-9.08-20.91-25.21-29.58-39.71l-25.79-43.08c-12.94-21.62-24.81-37.74-31.68-45.04-7.39-7.85-16.89-17.33-32.05-17.33-12.27,0-22.69,8.61-31.41,21.78z"/>
+        <path id="Logo2" style="fill:url(#fx-Grad_Logo2)" d="m82.35,31.23c-12.27,0-22.69,8.61-31.41,21.78-12.33,18.61-19.88,46.33-19.88,72.95 0,10.98 2.41,19.41 5.56,24.51l-26.48,17.44c-6.8-11.31-10.14-26.15-10.14-43.06 0-30.75 8.44-62.8 24.49-87.55 14.24-21.95 34.79-37.3 58.36-37.3z"/>
+        <path id="Text" fill="#192830" d="m347.94,6.04h35.93l61.09,110.52 61.1-110.52h35.15v181.6h-29.31v-139.18l-53.58,96.38h-27.5l-53.57-96.38v139.18h-29.31z
+        m285.11,67.71c-21.02,0-33.68,15.82-36.71,35.41h71.34c-1.47-20.18-13.11-35.41-34.63-35.41z
+        m-65.77,46.57c0-41.22 26.64-71.22 66.28-71.22 38.99,0 62.27,29.62 62.27,73.42v8.05h-99.49c3.53,21.31 17.67,35.67 40.47,35.67 18.19,0 29.56-5.55 40.34-15.7l15.57,19.07c-14.67,13.49-33.33,21.27-56.95,21.27-42.91,0-68.49-31.29-68.49-70.56z
+        m164.09-43.97h-26.98v-24h26.98v-39.69h28.28v39.69h40.99v24h-40.99v60.83c0,20.77 6.64,28.15 22.96,28.15 7.45,0 11.72-.64 18.03-1.69v23.74c-7.86,2.22-15.36,3.24-23.48,3.24-30.53,0-45.79-16.68-45.79-50.07z
+        m188.35,23.34c-5.68-14.34-18.35-24.9-36.97-24.9-24.2,0-39.69,17.17-39.69,45.14 0,27.27 14.26,45.27 38.53,45.27 19.08,0 32.7-11.1 38.13-24.91z
+        m28.28,87.95h-27.76v-18.94c-7.76,11.15-21.88,22.18-44.75,22.18-36.78,0-61.36-30.79-61.36-70.95 0-40.54 25.17-70.83 62.92-70.83 18.66,0 33.3,7.46 43.19,20.63v-17.38h27.76z"/>
+      </svg>
+    </div>
+    <p class="authors">
+      <b>Wen Ye</b><sup>1,2</sup>, <b>Ailin Deng</b><sup>1</sup>, <b>Zirui Wang</b><sup>1,3</sup>,
+      <b>Shixing Yu</b><sup>1,4</sup>, <b>Han Zhang</b><sup>1,5</sup>, <b>Tian Yun</b><sup>1</sup>,
+      <b>Nikhil Mehta</b><sup>1</sup>, <b>Tarun Kalluri</b><sup>1</sup>, <b>Xuefei Cao</b><sup>1</sup>,
+      <b>Xuezhe Ma</b><sup>2</sup>, <b>Hengduo Li</b><sup>1</sup>
+    </p>
+    <p class="affil"><span><sup>1</sup>Meta Superintelligence Labs</span>
+      <span><sup>2</sup>University of Southern California</span>
+      <span><sup>3</sup>UC Berkeley</span> <span><sup>4</sup>Cornell University</span>
+      <span><sup>5</sup>UCLA</span></p>
+    <div class="links">
+      <a class="primary" href="https://arxiv.org/abs/2610.30231">Paper</a>
+      <a href="https://arxiv.org/pdf/2610.30231">PDF</a>
+      <a href="#cite">Cite</a>
+    </div>
+  </div>
+</header>
+
+<p class="lede rv">Small vision-language models often fail geometry problems before they start to
+reason: they misread the diagram, and every later step inherits the mistake. We teach them to read
+better with a teacher that knows what the diagram shows and marks only the few tokens it would
+edit.</p>
+
+<figure id="fig-oracle" class="rv">
+  <div class="ctl">
+    <div class="grp" id="or-mode"></div>
+    <span class="sep"></span>
+    <div class="grp" id="or-metric"></div>
+  </div>
+  <svg class="chart" id="or-svg" role="img" aria-label="Geometry3K accuracy of Qwen3-VL 2B, 4B and 8B with the image and question only, and with an added reference figure description"></svg>
+  <div class="legend below" id="or-leg"></div>
+  <figcaption id="or-cap"></figcaption>
+  <details><summary>Values</summary><div class="scroll" id="or-tab"></div></details>
+</figure>
+
+<p class="rv">We evaluated Qwen3-VL at 2B, 4B and 8B on the Geometry3K test set twice: once with the
+image and the question, and once with the same input plus a written description of the diagram,
+prepared offline. The description lifts pass@1 by 0.14 to 0.21 at every scale. With it, the 2B
+model reaches 0.462, the score of the 4B model without one, and approaches the 8B model's 0.491.
+The 4B model with a description outscores the 8B model without one.</p>
+
+<p class="rv">In these comparisons, a faithful textual reading of the diagram is worth about as much
+as doubling or quadrupling the parameter count. Reasoning capacity still matters, but much of what
+separates small models from large ones here is perception. A description is not free at test time,
+though: it takes annotation or another model call. We want its benefit inside the weights of a
+model that only ever sees the image and the question.</p>
+
+<h2 class="rv">One misread label, then sound reasoning</h2>
+
+<figure id="fig-example" class="rv">
+  <div class="exm">
+    <div class="plate"><img src="media/ex602.png" width="291" height="186"
+      alt="A right triangle with legs x along the top and y on the right, a right angle at the top right corner, hypotenuse labeled 32, and a 60 degree angle between the hypotenuse and y."></div>
+    <div>
+      <p class="q">Question: Find y.</p>
+      <p class="say wrong"><em>Qwen3-VL-2B</em>I see a right triangle here, with a 90-degree angle
+        indicated by the pink square. <mark>The hypotenuse is labeled as 'x', and the side adjacent
+        to the 60-degree angle is 32.</mark> The angle opposite the side labeled 'y' is 60
+        degrees.</p>
+      <p class="say ref"><em>Reference figure description</em>A right triangle is shown. The top
+        horizontal side has length x. The right vertical side has length y. [...]
+        <mark>The hypotenuse has length 32.</mark> The angle between the hypotenuse and the right
+        vertical side is 60 degrees.</p>
+      <div class="ans"><span class="bad">Model's answer <b>\(32\sqrt{3}\)</b></span>
+        <span class="good">Correct answer <b>16</b></span></div>
+    </div>
+  </div>
+  <figcaption>A Geometry3K problem and the opening of Qwen3-VL-2B's response. The model reads the
+  side labeled 32 as a leg and x as the hypotenuse. The reference description, which the student
+  never sees, says the opposite. <b>Every later step follows correctly from the misreading.</b></figcaption>
+</figure>
+
+<p class="rv">Here is a typical failure. Asked to find y, Qwen3-VL-2B reads 32 as a leg and x as the
+hypotenuse. From that premise it reasons without error: \(\cos 60^\circ = 32/x\) gives \(x = 64\),
+and \(y = 64 \sin 60^\circ = 32\sqrt{3}\). The correct answer is 16. Nothing in the derivation needs
+fixing except the first reading of the figure.</p>
+
+<h2 class="rv">Privileged distillation helps, but its signal is diffuse</h2>
+
+<p class="rv">On-policy distillation lets a teacher score the student's own samples. The student
+\(\pi_\theta\) writes a response \(y\) to its input \(x\), and a frozen teacher \(\pi_T\) reads the
+same tokens under its own input \(x_T\). The per-token log-ratio is a single-sample estimate of the
+reverse KL divergence, so every token receives a signal:</p>
+
+<div class="eq rv">
+<div class="eq-wide">
+\[ \mathcal{L}_{\mathrm{OPD}}(\theta) = \mathbb{E}_{y\sim\pi_\theta(\cdot\mid x)} \sum_{t=1}^{T}
+   \Big[\log \pi_\theta(y_t\mid y_{&lt;t},x) - \log \pi_T(y_t\mid y_{&lt;t},x_T)\Big] \]
+</div>
+<div class="eq-narrow" aria-hidden="true">
+\[ \begin{aligned} \mathcal{L}_{\mathrm{OPD}}(\theta) = \mathbb{E}_{y}\sum_{t}
+   \Big[&\log \pi_\theta(y_t\mid y_{&lt;t},x) \\ &- \log \pi_T(y_t\mid y_{&lt;t},x_T)\Big] \end{aligned} \]
+</div>
+</div>
+
+<p class="rv">In privileged OPD the teacher also receives the reference description \(d\), so
+\(x_T = (d, x)\), while the student keeps seeing only the image and the question. The signal
+arrives under the conditions the student will face at test time, and what it carries can be learned
+in principle: the description is a reading of the image, not an outside fact.</p>
+
+<p class="rv">The trouble is where that signal lands. A teacher scoring a response it did not write
+disagrees with it almost everywhere. On the response above, the privileged teacher finds 224 of the
+515 tokens less likely than the student does. Most of those are wording, not the misreading, and
+full-token distillation trains on every one of them.</p>
+
+<h2 class="rv">Ask the teacher to edit, not to solve</h2>
+
+<p class="rv">For an incorrect rollout, we give the teacher three things: the description \(d\), a
+verified reference solution \(A\), and the student's own response \(y\). The instruction asks for the
+smallest edit that makes \(y\) correct. The teacher never writes that edit. It scores the student's
+existing tokens under the instruction, in one teacher-forced pass, so its input is
+\(x_{\mathrm{edit}} = (d, A, y)\).</p>
+
+<div class="prompt rv"><span class="slot">&lt;image&gt;</span>
+<span class="slot">{figure description}</span>
+<span class="slot">{question}</span>
+
+<span class="rule">--- REFERENCE CORRECT SOLUTION ---</span>
+<span class="slot">{reference solution}</span>
+<span class="rule">--- END REFERENCE SOLUTION ---</span>
+
+<span class="rule">--- STUDENT SOLUTION ---</span>
+<span class="slot">{student response}</span>
+<span class="rule">--- END STUDENT SOLUTION ---</span>
+
+<span class="instr">Rewrite the student solution above into a correct solution by making the SMALLEST possible change: copy it VERBATIM and alter only the specific spans that are actually wrong, keeping every correct sentence, number, and symbol exactly as written, in the student's original style and voice. [...] End with the final answer in \boxed{}.</span></div>
+<p class="prompt-cap rv">The minimal-edit teacher prompt, abridged (full text in the paper's appendix).
+The student's response is then appended once more, as the sequence the teacher scores.</p>
+
+<p class="rv">Each token gets the same log-ratio as before, now under edit conditioning, and the sign
+alone decides whether it is kept:</p>
+
+<div class="eq rv">
+<div class="eq-wide">
+\[ k_t = \log \pi_\theta(y_t\mid y_{&lt;t},x) - \log \pi_T(y_t\mid y_{&lt;t},x_{\mathrm{edit}}),
+   \qquad m_t = \mathbf{1}[\,k_t > 0\,] \]
+</div>
+<div class="eq-narrow" aria-hidden="true">
+\[ \begin{gathered} k_t = \log \pi_\theta(y_t\mid y_{&lt;t},x) - \log \pi_T(y_t\mid y_{&lt;t},x_{\mathrm{edit}}) \\[4pt]
+   m_t = \mathbf{1}[\,k_t > 0\,] \end{gathered} \]
+</div>
+</div>
+
+<p class="rv">A token the edit would keep gets at least the student's probability, so
+\(k_t \le 0\) and we discard it. A token the edit would change gets less, so \(k_t > 0\) and it
+enters the corrective mask. Below, both teachers are the same frozen Qwen3-VL-8B scoring the same
+Qwen3-VL-2B response; only the conditioning differs.</p>
+
+<figure id="fig-tokens" class="rv">
+  <div class="ctl"><div class="grp" id="tk-ex"></div></div>
+  <div class="ctl"><div class="grp" id="tk-teacher"></div><span class="pill hot" id="tk-count"></span></div>
+  <div class="tk-head" id="tk-head"></div>
+  <div class="strip-wrap">
+    <div class="strip-lab"><span>every token of the response, in order; red where \(k_t &gt; 0\)</span><span id="tk-pct"></span></div>
+    <svg class="chart" id="tk-strip" role="img" aria-label="Positions of the tokens with positive k across the response"></svg>
+  </div>
+  <div class="tokens tex2jax_ignore" id="tk-text" aria-label="Student response coloured by per-token k"></div>
+  <div class="tk-legend" id="tk-leg"></div>
+  <div class="ctl" style="margin:14px 0 0"><button id="tk-edit" class="ghost" type="button" aria-pressed="false">Show the edit the teacher would make</button></div>
+  <div class="diff tex2jax_ignore" id="tk-diff" hidden></div>
+  <figcaption id="tk-cap"></figcaption>
+</figure>
+
+<p class="rv">Under privileged conditioning, positive tokens are spread across the whole response.
+Under minimal-edit conditioning, the same response has three, and the strongest sits on x in
+“the hypotenuse is labeled as x”: the misreading itself. The concentration is not specific to
+perception errors. In the arithmetic example, the teacher leaves the setup
+\(AB = 56\cos 42^\circ\) alone and flags the wrong digit of the product. In the third, it flags the
+word “radius” where the figure labels a diameter.</p>
+
+<h2 class="rv">Correct rollouts get reward, incorrect ones get edits</h2>
+
+<figure id="fig-overview" class="rv">
+  <div class="plate"><img src="media/overview.png" width="1834" height="804" loading="lazy"
+    alt="Training loop: the student's rollout goes to a rule-based verifier. Correct rollouts go to the GRPO task reward; wrong ones go to the teacher minimal edit, which also receives the reference solution and the figure description, and produces a corrective-token mask from the token-level score k. Both losses update the student policy, closing the on-policy loop."></div>
+  <figcaption>The training loop. A rule-based verifier routes each rollout: correct ones go to the
+  GRPO task reward, incorrect ones are scored by the minimal-edit teacher, and only tokens with
+  \(k_t &gt; 0\) update the student. Dashed arrows mark loss computation. <b>The teacher only scores;
+  it never generates.</b></figcaption>
+</figure>
+
+<p class="rv">Correct rollouts need no correction, and dropping them would waste on-policy samples.
+We give every rollout a binary reward from a rule-based answer checker and compute group-relative
+advantages over the whole group of eight, then send correct rollouts to the GRPO loss and incorrect
+ones to the corrective loss. Each rollout contributes through exactly one branch.</p>
+
+<p class="rv">The mask keeps about 2% of the tokens in incorrect rollouts. Averaging the corrective
+term over all tokens would shrink it and tie its size to how many tokens happen to be selected, so
+we average over the selected set \(M = \{t : m_t = 1\}\) instead:</p>
+
+<div class="eq rv">
+<div class="eq-wide">
+\[ \mathcal{L}(\theta) = \mathcal{L}_{\mathrm{task}}(\theta) + \frac{\lambda}{|M|}\sum_{t\in M}
+   \Big[\log \pi_\theta(y_t\mid y_{&lt;t},x) - \log \pi_T(y_t\mid y_{&lt;t},x_{\mathrm{edit}})\Big] \]
+</div>
+<div class="eq-narrow" aria-hidden="true">
+\[ \begin{aligned} \mathcal{L}(\theta) = \mathcal{L}_{\mathrm{task}}(\theta) + \frac{\lambda}{|M|}\sum_{t\in M}
+   \Big[&\log \pi_\theta(y_t\mid y_{&lt;t},x) \\ &- \log \pi_T(y_t\mid y_{&lt;t},x_{\mathrm{edit}})\Big] \end{aligned} \]
+</div>
+</div>
+
+<p class="rv">We use \(\lambda = 0.01\) throughout. The description, the reference solution, the
+teacher and the verifier are all training-only. At test time the student receives the image and the
+question, nothing else.</p>
+
+<figure id="fig-dyn" class="rv">
+  <div class="smg two" id="dyn-grid"></div>
+  <figcaption>Training dynamics of the full method, Qwen3-VL-2B student with the 8B teacher. Left:
+  the share of tokens in incorrect rollouts that the mask keeps. Right: the share of rollouts that
+  are correct. <b>The mask stays near 2% for 250 steps while correct rollouts rise from about a third
+  to more than half</b>, so supervision shifts toward task reward without the corrective signal
+  spreading out.</figcaption>
+  <details><summary>Values</summary><div class="scroll" id="dyn-tab"></div></details>
+</figure>
+
+<h2 class="rv">Results</h2>
+
+<p class="rv">We train Qwen3-VL-2B and Qwen3-VL-8B students with frozen teachers from the same family
+(8B and 32B), and also with a frozen copy of each student as its own teacher. Training uses
+Geometry3K with eight rollouts per problem and a 2048-token response limit. The baselines are
+supervised fine-tuning in four variants, GRPO with and without the description in its prompt, naive
+OPD (the teacher sees what the student sees) and privileged OPD. No method receives a description at
+test time, so any benefit has to live in the weights.</p>
+
+<ul class="evals rv" aria-label="The four evaluations">
+  <li class="ev"><span>Mathematics</span><b>Geometry3K</b><small>pass@1 and pass@8, 32 samples</small></li>
+  <li class="ev"><span>Unseen mathematics</span><b>MathVerse</b><small>five splits, greedy</small></li>
+  <li class="ev perc"><span>Perception</span><b>Figure-description recall</b><small>reference facts recovered</small></li>
+  <li class="ev perc"><span>Low-level perception</span><b>Geoperception</b><small>pass@1 and pass@4</small></li>
+</ul>
+
+<div class="stats rv">
+  <div class="stat"><b data-count="0.554" data-dec="3">0.554</b><span>Geometry3K pass@1, 2B student (base 0.321)</span></div>
+  <div class="stat up"><b data-count="0.092" data-dec="3" data-prefix="+">+0.092</b><span>over the 2B base given the description at test time</span></div>
+  <div class="stat up"><b data-count="8.0" data-dec="1" data-prefix="+">+8.0</b><span>MathVerse points over the 2B base, out of domain</span></div>
+  <div class="stat"><b data-count="0.455" data-dec="3">0.455</b><span>Geoperception pass@1, 2B student (base 0.179)</span></div>
+</div>
+
+<figure id="fig-main" class="rv">
+  <div class="ctl"><div class="grp" id="mn-scale"></div></div>
+  <div class="ctl"><div class="grp" id="mn-metric"></div></div>
+  <svg class="chart" id="mn-svg" role="img" aria-label="Scores of every method on the selected metric"></svg>
+  <div class="legend below" id="mn-leg"></div>
+  <figcaption id="mn-cap"></figcaption>
+  <details><summary>Values</summary><div class="scroll" id="mn-tab"></div></details>
+</figure>
+
+<p class="rv">Using only the image and the question, both privileged and minimal-edit distillation
+exceed the base model that is given the description at test time (0.462 pass@1 at 2B, 0.688 at 8B).
+Minimal-edit distillation goes further. At 2B it has the best Geometry3K pass@1 and pass@8 in the
+table, leads Geoperception, and its two runs take the top two places on MathVerse. At 8B it is best
+on MathVerse and Geoperception pass@1.</p>
+
+<p class="rv">Supervised fine-tuning is competitive in domain but does not transfer: at 8B every SFT
+variant falls below the base model on MathVerse. GRPO transfers better, and still stays below
+minimal-edit distillation with the larger teacher on every metric at both scales.</p>
+
+<h2 class="rv">It reads diagrams better, too</h2>
+
+<figure id="fig-geop" class="rv">
+  <div class="ctl"><div class="grp" id="gp-scale"></div></div>
+  <svg class="chart" id="gp-svg" role="img" aria-label="Geoperception pass@1 by predicate category"></svg>
+  <div class="legend below" id="gp-leg"></div>
+  <figcaption id="gp-cap"></figcaption>
+  <details><summary>Values</summary><div class="scroll" id="gp-tab"></div></details>
+</figure>
+
+<p class="rv">Minimal-edit distillation improves both perception evaluations over the base model at
+2B and 8B. The largest change is in low-level geometric perception: at 2B, Geoperception pass@1 rises
+from 0.179 to 0.455, with the largest gains in line comparison (0.158 to 0.605), parallelism
+(0.128 to 0.557) and angle classification (0.129 to 0.511).</p>
+
+<p class="rv">Direct supervision on descriptions does not transfer the same way.
+Description-oriented SFT leads figure-description recall, which it optimizes directly, but none of
+its variants clearly improves on the base model on MathVerse. GRPO with the description in its
+prompt does not reliably improve perception, and at 2B it falls below the base model on every
+metric except Geoperception. Privileged OPD leads recall at 8B.</p>
+
+<h2 class="rv">A frozen copy of the student is enough</h2>
+
+<p class="rv">The minimal-edit teacher does not have to solve the problem. Given a verified reference
+and the student's response, it only has to judge which spans need to change, which is closer to
+verification than to generation. That suggests a teacher no stronger than the student could do the
+job, and in our runs it does: a frozen copy of the student, used as its own teacher, stays close to
+the larger teacher at both scales.</p>
+
+<figure id="fig-self" class="rv">
+  <div class="ctl"><div class="grp" id="sf-scale"></div></div>
+  <svg class="chart" id="sf-svg" role="img" aria-label="Change from the base model for each distillation method and metric"></svg>
+  <div class="legend below" id="sf-leg"></div>
+  <figcaption id="sf-cap"></figcaption>
+  <details><summary>Values</summary><div class="scroll" id="sf-tab"></div></details>
+</figure>
+
+<p class="rv">At 8B the self-teacher is within 0.01 of the 32B teacher on four of the six metrics; it
+is higher on figure-description recall (0.745 against 0.727) and lower on MathVerse (53.0 against
+59.0). At 2B the gap is wider, consistent with a small model's weaker verification. Even so, the 2B
+self-teacher beats naive and privileged OPD with the 8B teacher on every metric except
+figure-description recall.</p>
+
+<h2 class="rv">Against published 7B models</h2>
+
+<p class="rv">On Qwen2.5-VL-7B, trained with a Qwen2.5-VL-32B teacher, we compare with five released
+checkpoints built on the same backbone with reinforcement learning or perception-oriented
+objectives.</p>
+
+<figure id="fig-q25" class="rv">
+  <div class="ctl"><div class="grp" id="q25-metric"></div></div>
+  <svg class="chart" id="q25-svg" role="img" aria-label="Score against training-set size for published Qwen2.5-VL-7B checkpoints and minimal-edit distillation"></svg>
+  <figcaption id="q25-cap"></figcaption>
+  <details><summary>Values</summary><div class="scroll" id="q25-tab"></div></details>
+</figure>
+
+<p class="rv">Minimal-edit distillation leads all three mathematics metrics while training on 1.8K
+problems, one of the smallest training sets in the comparison. Perception-R1 leads
+figure-description recall and Geoperception pass@1, where minimal-edit distillation remains
+competitive with the other released models.</p>
+
+<h2 class="rv">Each component matters</h2>
+
+<p class="rv">We ablate the three components on the 2B student: minimal-edit conditioning for
+incorrect rollouts, task reward for correct ones, and the corrective mask. The random mask keeps the
+same 2% of tokens as the corrective mask, at uniformly random positions.</p>
+
+<figure id="fig-cfg" class="rv">
+  <div class="scroll"><table id="cfg-tab"></table></div>
+  <figcaption>Ablation configurations, built up one component at a time. The random mask and the
+  full method differ only in which tokens the mask selects.</figcaption>
+</figure>
+
+<figure id="fig-abl" class="rv">
+  <div class="ctl"><div class="grp" id="ab-metric"></div></div>
+  <div class="ctl ramp" id="ab-runs"></div>
+  <svg class="chart" id="ab-svg" role="img" aria-label="Training dynamics of the ablation runs"></svg>
+  <figcaption id="ab-cap"></figcaption>
+</figure>
+
+<p class="rv">The incomplete configurations fail in two opposite ways. Without the mask, the teacher's
+agreement dominates. It sees the student's response and is told to preserve it, so its higher
+probability on preserved tokens largely reflects copying. Those negative \(k_t\) cover most of the
+response, the distillation loss turns strongly negative, and entropy explodes. A random 2% mask
+fails the same way, so matching the sparsity is not enough: the selected tokens carry the
+signal.</p>
+
+<p class="rv">Without task reward on correct rollouts, the opposite happens: entropy collapses and
+responses grow to the 2048-token limit. Reinforcing what already succeeds anchors the policy. Only
+the full method keeps entropy and loss stable.</p>
+
+<figure id="fig-coef" class="rv">
+  <div class="smg" id="coef-grid"></div>
+  <div class="legend below" id="coef-leg"></div>
+  <figcaption>Sweep of the corrective weight \(\lambda\) (2B student, 8B teacher), and the selected
+  \(\lambda = 0.01\) with the reference solution removed from the teacher's prompt. <b>Every weight
+  beats the base model on all six measures, \(\lambda = 0.01\) is best on all six, and dropping the
+  reference solution costs on all six.</b></figcaption>
+  <details><summary>Values</summary><div class="scroll" id="coef-tab"></div></details>
+</figure>
+
+<p class="rv">An intermediate weight works best, which suggests the corrective term should complement
+the task reward rather than overwhelm it. Removing the verified reference solution lowers every
+measure, so the reference helps anchor what the correction should be.</p>
+
+<h2 class="rv">What it costs</h2>
+
+<p class="rv">The minimal-edit teacher reads a longer context than a naive OPD teacher, since the
+description, the reference solution and the student's response all sit in its prompt, but it only
+scores incorrect rollouts. Whether that costs more depends on the share \(w\) of incorrect rollouts.
+At the sequence lengths measured in our runs, the cost relative to naive OPD is</p>
+
+<div class="eq rv">
+<div class="eq-wide">
+\[ \frac{C_{\mathrm{edit}}}{C_{\mathrm{naive}}} = 1 + \frac{2r\,\big[\,w\,(P_t + 2R) - D\,\big]}{2R + (10 + 2r)\,D},
+   \qquad w^{*} = \frac{D}{P_t + 2R} \]
+</div>
+<div class="eq-narrow" aria-hidden="true">
+\[ \begin{gathered} \frac{C_{\mathrm{edit}}}{C_{\mathrm{naive}}} = 1 + \frac{2r\,[\,w\,(P_t + 2R) - D\,]}{2R + (10 + 2r)\,D} \\[6pt]
+   w^{*} = \frac{D}{P_t + 2R} \end{gathered} \]
+</div>
+</div>
+
+<p class="rv">with teacher-to-student size ratio \(r\), response length \(R\), student sequence length
+\(D\) and fixed teacher-prompt length \(P_t\). Below the break-even share \(w^*\), minimal-edit
+distillation is cheaper.</p>
+
+<figure id="fig-cost" class="rv">
+  <div class="ctl"><label for="cost-w">share of incorrect rollouts \(w\)</label>
+    <input type="range" id="cost-w" min="0" max="1" step="0.001" value="0.456">
+    <span class="val" id="cost-wv">0.456</span></div>
+  <svg class="chart" id="cost-svg" role="img" aria-label="Compute of minimal-edit distillation relative to naive OPD as a function of the share of incorrect rollouts"></svg>
+  <figcaption id="cost-cap"></figcaption>
+</figure>
+
+<p class="rv">At the measured rates, the 8B run (27.5% incorrect) needs 7.1% fewer FLOPs than naive
+OPD and the 2B run (45.6% incorrect) 13.3% more. As the student improves, \(w\) falls, the teacher is
+called less often, and the relative cost goes down with it.</p>
+
+<h2 class="rv">Limitations</h2>
+
+<p class="rv">The sign test is not guaranteed to catch every token that reflects an error. In the
+first example, a later repetition of the misreading (“The hypotenuse is 'x'”) does not receive a
+positive \(k_t\) and stays out of the mask. Partial localization was enough to train on in our
+experiments, but it is not exhaustive. We have also tested only geometry. A natural next step is
+charts, scientific figures and tables, where a textual reading can likewise make visual evidence
+easier to verify. That requires privileged views that are faithful to the input, aligned with the
+task, and informative about the errors a model can learn to correct.</p>
+
+<h2 class="rv" id="cite">Citation</h2>
+
+<div class="cite rv"><button id="cite-copy" type="button">Copy</button><pre id="bibtex">@article{ye2026edit,
+  title   = {Edit, Don't Imitate: Minimal-Edit On-Policy Distillation
+             for Multimodal Reasoning},
+  author  = {Ye, Wen and Deng, Ailin and Wang, Zirui and Yu, Shixing and
+             Zhang, Han and Yun, Tian and Mehta, Nikhil and Kalluri, Tarun and
+             Cao, Xuefei and Ma, Xuezhe and Li, Hengduo},
+  journal = {arXiv preprint arXiv:2610.30231},
+  year    = {2026}
+}</pre></div>
+
+<hr class="rv">
+
+<p class="foot rv">Wen Ye, Ailin Deng, Zirui Wang, Shixing Yu, Han Zhang, Tian Yun, Nikhil Mehta,
+Tarun Kalluri, Xuefei Cao, Xuezhe Ma, Hengduo Li. <i>Edit, Don't Imitate: Minimal-Edit On-Policy
+Distillation for Multimodal Reasoning.</i> arXiv:2610.30231, 2026. All numbers on this page are taken
+from the paper.</p>
+
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+window.MathJax = {
+  tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\\]"]] },
+  svg: { fontCache: "global" },
+  options: { skipHtmlTags: ["script", "noscript", "style", "textarea", "pre", "code"],
+             ignoreHtmlClass: "tex2jax_ignore" }
+};
+</script>
+<script async src="vendor/mathjax/tex-svg.js"></script>
+</body>
+</html>
