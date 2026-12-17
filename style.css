@@ -341,7 +341,7 @@ details[open] summary::before{transform:rotate(90deg)}
 @media (max-width:700px){ .evals{grid-template-columns:repeat(2,1fr); gap:10px} }
 
 /* ── worked example card ─────────────────────────────────── */
-.exm{display:grid; grid-template-columns:minmax(150px,34%) 1fr; gap:22px; align-items:start}
+.exm{display:grid; grid-template-columns:minmax(220px,42%) 1fr; gap:24px; align-items:start}
 .exm .plate img{border-radius:4px}
 .exm .q{font:600 15px/1.5 var(--font-sans); margin:0 0 10px; color:var(--ink)}
 .exm .say{font:400 14.5px/1.6 var(--font-sans); margin:0 0 12px; padding:10px 14px;
@@ -358,15 +358,15 @@ details[open] summary::before{transform:rotate(90deg)}
 .ans span b{color:var(--ink)}
 .ans .bad b{color:var(--s2)}
 .ans .good b{color:var(--s3)}
-@media (max-width:600px){ .exm{grid-template-columns:1fr} .exm .plate{max-width:260px} }
+@media (max-width:600px){ .exm{grid-template-columns:1fr} .exm .plate{max-width:360px} }
 
 /* ── token viewer ────────────────────────────────────────── */
-.tk-head{display:grid; grid-template-columns:180px 1fr; gap:20px; align-items:center; margin:2px 0 16px}
-.tk-head .plate{padding:5px}
-.tk-head .plate img{max-height:170px; object-fit:contain}
+.tk-head{display:grid; grid-template-columns:320px 1fr; gap:24px; align-items:center; margin:4px 0 18px}
+.tk-head .plate{padding:8px}
+.tk-head .plate img{max-height:250px; object-fit:contain}
 .tk-head .q{font:500 14px/1.5 var(--font-sans); color:var(--ink); margin:0 0 6px}
 /* phones: the diagram sits above the question instead of shrinking beside it */
-@media (max-width:560px){ .tk-head{grid-template-columns:1fr; gap:10px} .tk-head .plate{max-width:210px}
+@media (max-width:680px){ .tk-head{grid-template-columns:1fr; gap:12px} .tk-head .plate{max-width:360px}
   .tk-head .q{font-size:13px} }
 .strip-wrap{margin:0 0 10px}
 .strip-lab{display:flex; justify-content:space-between; font:500 11.5px/1 var(--font-sans);
